@@ -1,171 +1,607 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="id" data-bs-theme="dark">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="ORCA Master Control — Admin dashboard for managing live streaming schedules and monitoring studio operations.">
-    <title>ORCA — Master Control</title>
-    <link rel="icon" type="image/png" href="assets/images/orbizlogo.png">
-    
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="ORBIZ Master Control — Admin workspace for studio monitoring and schedule management."
+    />
+    <title>ORBIZ | Master Control</title>
+    <link rel="icon" type="image/png" href="assets/images/orbizlogo.png" />
+
     <!-- Bootstrap 5 CSS -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="assets/css/style.css?v=5">
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+      integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN"
+      crossorigin="anonymous"
+    />
+    <link rel="stylesheet" href="assets/css/style.css?v=13" />
+    <link rel="stylesheet" href="assets/css/workspace.css?v=5" />
     <script src="https://unpkg.com/lucide@latest"></script>
-    
+
     <!-- SheetJS for Excel Parsing -->
-    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js" crossorigin="anonymous"></script>
-</head>
-<body class="d-flex flex-column vh-100">
+    <script
+      src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"
+      crossorigin="anonymous"
+    ></script>
+  </head>
+  <body class="workspace-page">
+    <div class="ws-shell">
+      <!-- Sidebar -->
+      <aside class="ws-rail">
+        <a class="ws-brand" href="index.html">
+          <span class="ws-brandmark"
+            ><img src="assets/images/orbizlogo.png" alt="ORBIZ"
+          /></span>
+          <span class="ws-brandtext">
+            <b>ORBIZ</b>
+            <small>Face Monitoring System</small>
+          </span>
+        </a>
 
-    <!-- Navbar -->
-    <nav class="navbar navbar-expand-lg navbar-dark bg-dark py-2 px-4 shadow-sm">
-        <div class="container-fluid px-0">
-            <a class="navbar-brand d-flex align-items-center gap-2 fs-6 fw-semibold text-white" href="index.html">
-                <i data-lucide="shield-check" class="text-white"></i> ORCA <span class="text-secondary fw-normal px-2">|</span> Master Control
-            </a>
-            
-            <div class="ms-auto d-flex align-items-center gap-3">
-                <span class="text-secondary small">Logged in as <strong class="text-white" id="nav-user">...</strong></span>
-                <button id="btn-logout" class="btn btn-outline-secondary btn-sm">Logout</button>
-            </div>
+        <div>
+          <p class="ws-railcap">Workspace</p>
+          <div class="ws-nav" role="tablist" aria-orientation="vertical">
+            <button
+              class="ws-navlink active"
+              id="cc-tab"
+              data-bs-toggle="tab"
+              data-bs-target="#tab-cc"
+              data-crumb="Command Center"
+              type="button"
+              role="tab"
+              aria-controls="tab-cc"
+              aria-selected="true"
+            >
+              <i data-lucide="layout-grid"></i> Command Center
+            </button>
+            <button
+              class="ws-navlink"
+              id="upload-tab"
+              data-bs-toggle="tab"
+              data-bs-target="#tab-upload"
+              data-crumb="Master Schedule"
+              type="button"
+              role="tab"
+              aria-controls="tab-upload"
+              aria-selected="false"
+            >
+              <i data-lucide="calendar-days"></i> Master Schedule
+            </button>
+          </div>
         </div>
-    </nav>
 
-    <!-- Main Content -->
-    <div class="container-fluid flex-grow-1 p-4 overflow-auto">
-        <div class="d-flex flex-column gap-4 h-100 max-w-100 mx-auto" style="max-width: 1400px;">
-            
-            <!-- Tabs Nav -->
-            <ul class="nav nav-tabs mb-2" id="adminTabs" role="tablist" style="border-bottom-color: var(--theme-border);">
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link active d-flex align-items-center gap-2" id="cc-tab" data-bs-toggle="tab" data-bs-target="#tab-cc" type="button" role="tab" style="color: var(--theme-text);">
-                        <i data-lucide="monitor" style="width: 18px;"></i> Command Center
-                    </button>
-                </li>
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link d-flex align-items-center gap-2" id="upload-tab" data-bs-toggle="tab" data-bs-target="#tab-upload" type="button" role="tab" style="color: var(--theme-text-muted);">
-                        <i data-lucide="upload-cloud" style="width: 18px;"></i> Master Schedule
-                    </button>
-                </li>
-            </ul>
+        <div class="ws-railbottom">
+          <div class="ws-profile">
+            <span class="ws-avatar" id="nav-avatar">AD</span>
+            <span class="ws-profiletext">
+              <b id="nav-user">...</b>
+              <small id="nav-role">Administrator</small>
+            </span>
+          </div>
+        </div>
+      </aside>
 
-            <div class="tab-content flex-grow-1" id="adminTabsContent">
-                
-                <!-- TAB 1: COMMAND CENTER -->
-                <div class="tab-pane fade show active h-100" id="tab-cc" role="tabpanel" tabindex="0">
-                    <div class="d-flex justify-content-between align-items-center mb-4">
-                        <h4 class="mb-0 text-white brand-font" style="letter-spacing: 2px;">ORBIZ_COMMAND_CENTER</h4>
-                        <div class="d-flex gap-3">
-                            <select id="cc-branch" class="form-select form-select-sm bg-dark text-white border-secondary" style="width: 150px;">
-                                <!-- Populated dynamically from config.js -->
-                            </select>
-                        </div>
-                    </div>
-                    
-                    <!-- Command Center Grid -->
-                    <div class="row g-3" id="command-center-grid">
-                        <!-- Populated by admin.js -->
-                    </div>
+      <!-- Main -->
+      <div class="ws-main">
+        <header class="ws-top">
+          <div class="ws-crumb">
+            <span>Operations</span>
+            <span class="ws-sep">/</span>
+            <strong id="ws-crumb-page">Command Center</strong>
+          </div>
+          <div class="ws-topright">
+            <button
+              id="btn-logout"
+              class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-2"
+            >
+              <i data-lucide="log-out"></i> Logout
+            </button>
+          </div>
+        </header>
+
+        <main class="ws-content">
+          <div class="tab-content" id="adminTabsContent">
+            <!-- COMMAND CENTER -->
+            <div
+              class="tab-pane fade show active"
+              id="tab-cc"
+              role="tabpanel"
+              aria-labelledby="cc-tab"
+              tabindex="0"
+            >
+              <div class="ws-heading">
+                <div>
+                  <p class="ws-eyebrow">Operations / Master Control</p>
+                  <h1>Studio command center</h1>
+                  <p>
+                    Monitor studio availability and session activity across your
+                    branch.
+                  </p>
                 </div>
-
-                <!-- TAB 2: UPLOAD SCHEDULE -->
-                <div class="tab-pane fade" id="tab-upload" role="tabpanel" tabindex="0">
-                    
-                    <!-- Upload Card -->
-                    <div class="card shadow-sm">
-                <div class="card-header bg-transparent border-secondary py-3 d-flex align-items-center gap-2">
-                    <i data-lucide="upload-cloud" class="icon-md text-secondary"></i>
-                    <h6 class="mb-0 fw-semibold">Upload Schedule (Excel)</h6>
+                <div class="ws-headingactions">
+                  <label class="ws-field ws-branchfield" for="cc-branch">
+                    <span>Branch</span>
+                    <select id="cc-branch" class="form-select form-select-sm">
+                      <!-- Populated dynamically from config.js -->
+                    </select>
+                  </label>
                 </div>
-                <div class="card-body">
-                    <!-- Target Selectors -->
-                    <div class="row g-2 mb-3 p-3 rounded" style="background-color: rgba(0,0,0,0.2); border: 1px solid var(--theme-border);">
-                        <div class="col-md-6">
-                            <label class="form-label small text-secondary mb-1">Target Branch</label>
-                            <select id="admin-branch" class="form-select form-select-sm">
-                                <!-- Populated dynamically from config.js -->
-                            </select>
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label small text-secondary mb-1">Target Organization</label>
-                            <select id="admin-organization" class="form-select form-select-sm">
-                                <!-- Populated dynamically from config.js -->
-                            </select>
-                        </div>
-                    </div>
+              </div>
 
-                    <!-- Upload Area -->
-                    <div class="upload-area mb-3" id="upload-area" onclick="document.getElementById('excel-file').click()">
-                        <i data-lucide="file-spreadsheet" class="text-secondary mb-3" style="width: 48px; height: 48px;"></i>
-                        <h5>Click or drag Excel file (.xlsx) here to upload</h5>
-                        <p class="text-secondary small mt-2">Expected columns: Studio, Host, Brand, Platform, Location, LS Time (or Start Time/End Time)</p>
-                        <input type="file" id="excel-file" accept=".xlsx, .xls, .csv" class="d-none">
-                    </div>
-                    
-                    <div class="d-flex justify-content-end gap-2">
-                        <button id="btn-clear-schedule" class="btn btn-outline-danger btn-sm d-none d-flex align-items-center gap-2">
-                            <i data-lucide="trash" class="icon-sm"></i> Clear Database
-                        </button>
-                        <button id="btn-save-schedule" class="btn btn-primary btn-sm d-none d-flex align-items-center gap-2">
-                            <i data-lucide="save" class="icon-sm"></i> Save Changes to Database
-                        </button>
-                    </div>
+              <!-- Summary -->
+              <div class="ws-metrics">
+                <div class="ws-metric">
+                  <div class="ws-metrichead">
+                    <span>Studio capacity</span><i data-lucide="monitor"></i>
+                  </div>
+                  <strong id="cc-capacity">0</strong>
                 </div>
+                <div class="ws-metric">
+                  <div class="ws-metrichead">
+                    <span>Active sessions</span><i data-lucide="activity"></i>
+                  </div>
+                  <strong class="good" id="cc-active">0</strong>
+                </div>
+                <div class="ws-metric">
+                  <div class="ws-metrichead">
+                    <span>Idle studios</span><i data-lucide="layout-grid"></i>
+                  </div>
+                  <strong id="cc-idle">0</strong>
+                </div>
+                <div class="ws-metric">
+                  <div class="ws-metrichead">
+                    <span>Active / capacity</span><i data-lucide="gauge"></i>
+                  </div>
+                  <strong id="cc-ratio">0%</strong>
+                </div>
+              </div>
+
+              <div class="ws-commandlayout">
+                <!-- Studio floor -->
+                <section class="ws-board">
+                  <div class="ws-boardhead">
+                    <div>
+                      <h2>Studio floor</h2>
+                      <small id="cc-board-sub">—</small>
+                    </div>
+                    <span class="ws-live"
+                      ><i class="ws-dot"></i><span>Live status</span></span
+                    >
+                  </div>
+                  <div class="ws-boardtools">
+                    <div
+                      class="ws-seg"
+                      id="cc-filter"
+                      role="group"
+                      aria-label="Studio filter"
+                    >
+                      <button type="button" class="active" data-filter="all">
+                        All
+                      </button>
+                      <button type="button" data-filter="active">Active</button>
+                      <button type="button" data-filter="idle">Idle</button>
+                    </div>
+                    <select
+                      id="cc-density"
+                      class="form-select ws-density"
+                      aria-label="Display density"
+                    >
+                      <option value="standard">Standard</option>
+                      <option value="compact">Compact</option>
+                    </select>
+                  </div>
+                  <div class="ws-tiles" id="command-center-grid">
+                    <!-- Populated by admin.js -->
+                  </div>
+                  <div class="ws-boardfoot">
+                    <span id="cc-visible">0 studios shown</span>
+                    <span>Click a studio to inspect</span>
+                  </div>
+                </section>
+
+                <!-- Inspector -->
+                <aside class="ws-inspector">
+                  <div class="ws-panel">
+                    <div class="ws-panelhead">
+                      <h2>Studio inspector</h2>
+                      <i data-lucide="square-dashed-mouse-pointer"></i>
+                    </div>
+                    <div class="ws-panelbody">
+                      <div class="ws-inspectorhead">
+                        <div>
+                          <small>STUDIO</small>
+                          <div class="ws-bignum" id="ins-number">--</div>
+                        </div>
+                        <span class="ws-tag" id="ins-status">IDLE</span>
+                      </div>
+                      <div class="ws-detailgrid">
+                        <div><span>Branch</span><b id="ins-branch">—</b></div>
+                        <div>
+                          <span>Organization</span><b id="ins-org">—</b>
+                        </div>
+                        <div><span>Brand</span><b id="ins-brand">—</b></div>
+                        <div><span>Host</span><b id="ins-host">—</b></div>
+                        <div><span>Schedule</span><b id="ins-sched">—</b></div>
+                        <div>
+                          <span>Session timer</span
+                          ><b
+                            class="uptime-clock"
+                            id="inspector-timer"
+                            data-time=""
+                            >--:--</b
+                          >
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="ws-panel">
+                    <div class="ws-panelhead">
+                      <h2>Capacity snapshot</h2>
+                      <i data-lucide="gauge"></i>
+                    </div>
+                    <div class="ws-panelbody">
+                      <div class="ws-legend">
+                        <span>Active <b id="snap-active">0</b></span>
+                        <span>Capacity <b id="snap-capacity">0</b></span>
+                      </div>
+                      <div class="ws-capbar">
+                        <i id="snap-bar" style="width: 0%"></i>
+                      </div>
+                      <div class="ws-legend">
+                        <span class="ws-muted">Utilization</span>
+                        <b id="snap-pct">0%</b>
+                      </div>
+                    </div>
+                  </div>
+                </aside>
+              </div>
             </div>
 
-            <!-- Table Card -->
-            <div class="card shadow-sm flex-grow-1 min-h-0">
-                <div class="card-header bg-transparent border-secondary py-3 d-flex justify-content-between align-items-center">
-                    <div class="d-flex align-items-center gap-2">
-                        <i data-lucide="table" class="icon-md text-secondary"></i>
-                        <h6 class="mb-0 fw-semibold">Current Schedule Database</h6>
-                    </div>
-                    <button id="btn-add-schedule" class="btn btn-outline-success btn-sm d-none d-flex align-items-center gap-2">
-                        <i data-lucide="plus" class="icon-sm"></i> Add Schedule
-                    </button>
+            <!-- MASTER SCHEDULE -->
+            <div
+              class="tab-pane fade"
+              id="tab-upload"
+              role="tabpanel"
+              aria-labelledby="upload-tab"
+              tabindex="0"
+            >
+              <div class="ws-heading">
+                <div>
+                  <p class="ws-eyebrow">Operations / Schedule</p>
+                  <h1>Master schedule</h1>
+                  <p>
+                    Browse the schedule database, edit entries, and import Excel
+                    files per branch.
+                  </p>
                 </div>
-                <div class="card-body p-0 overflow-auto">
-                    <table class="table table-dark table-hover table-bordered mb-0 align-middle text-nowrap" id="schedule-table">
-                        <thead class="table-active">
-                            <tr>
-                                <th class="fw-medium text-secondary">Studio</th>
-                                <th class="fw-medium text-secondary">Host Name</th>
-                                <th class="fw-medium text-secondary">Brand</th>
-                                <th class="fw-medium text-secondary">Platform</th>
-                                <th class="fw-medium text-secondary">Location</th>
-                                <th class="fw-medium text-secondary">Date</th>
-                                <th class="fw-medium text-secondary">Start Time</th>
-                                <th class="fw-medium text-secondary">End Time</th>
-                                <th class="fw-medium text-secondary text-center" style="width: 60px;">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody id="schedule-body">
-                            <tr><td colspan="9" class="text-center text-secondary py-4">No schedule loaded. Upload an Excel file.</td></tr>
-                        </tbody>
+                <div class="ws-headingactions">
+                  <button
+                    id="btn-clear-schedule"
+                    class="btn btn-outline-danger btn-sm d-none d-inline-flex align-items-center gap-2"
+                  >
+                    <i data-lucide="trash-2"></i> Clear Database
+                  </button>
+                  <button
+                    id="btn-save-schedule"
+                    class="btn btn-primary btn-sm d-inline-flex align-items-center gap-2"
+                    disabled
+                  >
+                    <i data-lucide="save"></i> Save Imported Schedules
+                  </button>
+                </div>
+              </div>
+
+              <div class="ws-schedulelayout">
+                <!-- Schedule table (read-only; edits go through the modal) -->
+                <section class="ws-panel ws-tablepanel">
+                  <div class="ws-panelhead">
+                    <div class="ws-row">
+                      <h2>Schedule database</h2>
+                    </div>
+                    <button
+                      id="btn-add-schedule"
+                      class="btn btn-outline-success btn-sm d-none d-inline-flex align-items-center gap-2"
+                    >
+                      <i data-lucide="plus"></i> Add Schedule
+                    </button>
+                  </div>
+                  <div class="ws-tablewrap">
+                    <table class="ws-table" id="schedule-table">
+                      <thead>
+                        <tr>
+                          <th>Studio</th>
+                          <th>Host Name</th>
+                          <th>Brand</th>
+                          <th>Platform</th>
+                          <th>Location</th>
+                          <th>Date</th>
+                          <th>Start Time</th>
+                          <th>End Time</th>
+                          <th class="text-center" style="width: 60px">
+                            Actions
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody id="schedule-body">
+                        <tr>
+                          <td
+                            colspan="9"
+                            class="text-center text-secondary py-4"
+                          >
+                            No schedule loaded. Upload an Excel file.
+                          </td>
+                        </tr>
+                      </tbody>
                     </table>
-                </div>
-            </div>
+                  </div>
+                </section>
 
-                </div> <!-- End tab-upload -->
-            </div> <!-- End tab-content -->
-        </div>
+                <!-- Import panel -->
+                <aside class="ws-panel ws-import">
+                  <div class="ws-panelhead">
+                    <h2>Import schedule</h2>
+                    <i data-lucide="file-spreadsheet"></i>
+                  </div>
+                  <div class="ws-panelbody">
+                    <span class="ws-step">Step 1 · Target</span>
+                    <label class="ws-field" for="admin-branch">
+                      <span>Target Branch</span>
+                      <select
+                        id="admin-branch"
+                        class="form-select form-select-sm"
+                      >
+                        <!-- Populated dynamically from config.js -->
+                      </select>
+                    </label>
+                    <label class="ws-field" for="admin-organization">
+                      <span>Target Organization</span>
+                      <select
+                        id="admin-organization"
+                        class="form-select form-select-sm"
+                      >
+                        <!-- Populated dynamically from config.js -->
+                      </select>
+                    </label>
+
+                    <div class="ws-line"></div>
+
+                    <span class="ws-step">Step 2 · Upload</span>
+                    <div
+                      class="ws-upload"
+                      id="upload-area"
+                      onclick="document.getElementById('excel-file').click()"
+                    >
+                      <i data-lucide="upload-cloud"></i>
+                      <b>Drop Excel file here</b>
+                      <small>or click to browse · .xlsx / .xls / .csv</small>
+                    </div>
+                    <input
+                      type="file"
+                      id="excel-file"
+                      accept=".xlsx, .xls, .csv"
+                      class="d-none"
+                    />
+                    <p class="ws-filename" id="upload-filename"></p>
+
+                    <div class="ws-line"></div>
+
+                    <span class="ws-step">Expected columns</span>
+                    <p class="ws-filehint">
+                      Studio · Host · Brand · Platform · Location · LS Time (or
+                      Start Time / End Time) · Date
+                    </p>
+                  </div>
+                </aside>
+              </div>
+            </div>
+          </div>
+        </main>
+
+        <footer class="ws-foot">
+          <span>ORBIZ Face Monitoring System</span>
+          <span>Master Control &middot; Developed by Jaksa Setia Alam</span>
+        </footer>
+      </div>
     </div>
 
-    <!-- Footer -->
-    <footer class="text-center py-3 mt-auto" style="border-top: 1px solid var(--theme-border); background-color: var(--theme-bg);">
-        <small class="text-secondary">&copy; 2026 ORCA Operator. Developed by Jaksa Setia Alam</small>
-    </footer>
+    <!-- Shared Add / Edit Schedule Modal -->
+    <dialog class="ws-dialog ws-dialog--wide" id="schedule-dialog">
+      <div class="ws-dialoghead">
+        <div>
+          <h2 id="sched-modal-title">Edit Schedule</h2>
+          <small class="ws-dialogsub" id="sched-modal-sub"></small>
+        </div>
+        <button
+          type="button"
+          class="ws-dialogclose"
+          id="btn-sched-close"
+          aria-label="Close"
+        >
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <form id="form-schedule" class="ws-dialogbody">
+        <div
+          class="ws-modalerror d-none"
+          id="sched-modal-error"
+          role="alert"
+        ></div>
+        <div class="ws-formgrid">
+          <label class="ws-field" for="sched-location">
+            <span>Location</span>
+            <input
+              type="text"
+              id="sched-location"
+              class="form-control form-control-sm"
+            />
+          </label>
+          <label class="ws-field" for="sched-studio">
+            <span>Studio</span>
+            <input
+              type="text"
+              id="sched-studio"
+              class="form-control form-control-sm"
+              required
+            />
+          </label>
+          <label class="ws-field" for="sched-host">
+            <span>Host Name</span>
+            <input
+              type="text"
+              id="sched-host"
+              class="form-control form-control-sm"
+              required
+            />
+          </label>
+          <label class="ws-field" for="sched-brand">
+            <span>Brand</span>
+            <input
+              type="text"
+              id="sched-brand"
+              class="form-control form-control-sm"
+            />
+          </label>
+          <label class="ws-field" for="sched-platform">
+            <span>Platform</span>
+            <input
+              type="text"
+              id="sched-platform"
+              class="form-control form-control-sm"
+            />
+          </label>
+          <label class="ws-field" for="sched-date">
+            <span>Date</span>
+            <input
+              type="date"
+              id="sched-date"
+              class="form-control form-control-sm"
+              required
+            />
+          </label>
+          <label class="ws-field" for="sched-start">
+            <span>Start Time</span>
+            <input
+              type="time"
+              id="sched-start"
+              class="form-control form-control-sm"
+              required
+            />
+          </label>
+          <label class="ws-field" for="sched-end">
+            <span>End Time</span>
+            <input
+              type="time"
+              id="sched-end"
+              class="form-control form-control-sm"
+              required
+            />
+          </label>
+        </div>
+        <div class="ws-dialogfoot">
+          <button
+            type="button"
+            class="btn btn-outline-secondary btn-sm"
+            id="btn-sched-cancel"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            class="btn btn-primary btn-sm d-inline-flex align-items-center gap-2"
+            id="btn-sched-submit"
+          >
+            <i data-lucide="save"></i> Save Changes
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Delete Schedule Confirmation -->
+    <dialog class="ws-dialog ws-dialog--sm" id="delete-dialog">
+      <div class="ws-dialoghead">
+        <div class="ws-dialogheadtext">
+          <span class="ws-dangericon"><i data-lucide="trash-2"></i></span>
+          <div>
+            <h2>Delete schedule?</h2>
+            <p class="ws-dialogcopy">
+              Are you sure you want to delete this schedule? This action cannot
+              be undone.
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          class="ws-dialogclose"
+          id="btn-delete-close"
+          aria-label="Close"
+        >
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <form id="form-delete" class="ws-dialogbody">
+        <div
+          class="ws-modalerror d-none"
+          id="delete-modal-error"
+          role="alert"
+        ></div>
+        <div class="ws-deletesummary" id="delete-summary"></div>
+        <div class="ws-dialogfoot">
+          <button
+            type="button"
+            class="btn btn-outline-secondary btn-sm"
+            id="btn-delete-cancel"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            class="btn btn-danger btn-sm d-inline-flex align-items-center gap-2"
+            id="btn-delete-confirm"
+          >
+            <i data-lucide="trash-2"></i> Delete Schedule
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <div
+      class="ws-toastwrap"
+      id="ws-toast-wrap"
+      aria-live="polite"
+      aria-atomic="true"
+    ></div>
 
     <!-- Bootstrap Bundle JS -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js" integrity="sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL" crossorigin="anonymous"></script>
-    <script>try { lucide.createIcons(); } catch(e) { console.warn(e); }</script>
-    <script type="module" src="assets/js/admin.js?v=7"></script>
+    <script
+      src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"
+      integrity="sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL"
+      crossorigin="anonymous"
+    ></script>
     <script>
-        document.getElementById('btn-logout').addEventListener('click', () => {
-            sessionStorage.removeItem('orca_auth');
-            window.location.href = 'login.html';
-        });
+      try {
+        lucide.createIcons();
+      } catch (e) {
+        console.warn(e);
+      }
     </script>
-</body>
+    <script type="module" src="assets/js/admin.js?v=10"></script>
+    <script>
+      document.getElementById("btn-logout").addEventListener("click", () => {
+        sessionStorage.removeItem("orca_auth");
+        window.location.href = "login.html";
+      });
+
+      document.addEventListener("shown.bs.tab", (e) => {
+        document.querySelectorAll(".ws-navlink").forEach((btn) => {
+          btn.classList.toggle("active", btn === e.target);
+        });
+        const crumb = e.target.getAttribute("data-crumb");
+        if (crumb) document.getElementById("ws-crumb-page").textContent = crumb;
+      });
+    </script>
+  </body>
 </html>

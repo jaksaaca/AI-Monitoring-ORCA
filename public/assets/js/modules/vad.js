@@ -157,6 +157,10 @@ export function isSpeaking() {
     return _isSpeaking;
 }
 
+export function isReady() {
+    return !!analyser;
+}
+
 /**
  * @returns {number} current RMS level (0.0 - 1.0)
  */

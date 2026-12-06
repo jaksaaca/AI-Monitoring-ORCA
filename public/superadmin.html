@@ -1,292 +1,544 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="id" data-bs-theme="dark">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="ORCA Superadmin — Analytics, session log export, and account management for the monitoring system.">
-    <title>ORCA | SUPERADMIN</title>
-    <link rel="icon" type="image/png" href="assets/images/orbizlogo.png">
-    
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/themes/dark.css">
-    <link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.bootstrap5.min.css" rel="stylesheet">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="ORBIZ Superadmin — Analytics, session export, and account management for the monitoring system."
+    />
+    <title>ORBIZ | Superadmin</title>
+    <link rel="icon" type="image/png" href="assets/images/orbizlogo.png" />
+
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+      integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN"
+      crossorigin="anonymous"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/flatpickr/dist/themes/dark.css"
+    />
+    <link
+      href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.bootstrap5.min.css"
+      rel="stylesheet"
+    />
     <style>
-        /* Tom Select Dark Mode Overrides */
-        .ts-control {
-            background-color: rgba(0,0,0,0.2);
-            border: 1px solid var(--theme-border);
-            color: var(--theme-text);
-            border-radius: 8px;
-            padding: 0.35rem 0.75rem;
-        }
-        .ts-control.focus {
-            border-color: var(--theme-primary);
-            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
-        }
-        .ts-dropdown {
-            background-color: var(--theme-surface);
-            border: 1px solid var(--theme-border);
-            color: var(--theme-text);
-            border-radius: 8px;
-            box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
-        }
-        .ts-dropdown .option {
-            color: var(--theme-text);
-        }
-        .ts-dropdown .option:hover, .ts-dropdown .option.active {
-            background-color: var(--theme-primary);
-            color: white;
-        }
-        .ts-control input {
-            color: var(--theme-text);
-        }
-        .ts-wrapper.single .ts-control:after {
-            border-color: var(--theme-text-muted) transparent transparent transparent;
-        }
+      /* Tom Select Dark Mode Overrides */
+      .ts-control {
+        background-color: rgba(0, 0, 0, 0.2);
+        border: 1px solid var(--theme-border);
+        color: var(--theme-text);
+        border-radius: 8px;
+        padding: 0.35rem 0.75rem;
+      }
+      .ts-control.focus {
+        border-color: var(--theme-primary);
+        box-shadow: 0 0 0 3px rgba(113, 97, 255, 0.15);
+      }
+      .ts-dropdown {
+        background-color: var(--theme-surface);
+        border: 1px solid var(--theme-border);
+        color: var(--theme-text);
+        border-radius: 8px;
+        box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+      }
+      .ts-dropdown .option {
+        color: var(--theme-text);
+      }
+      .ts-dropdown .option:hover,
+      .ts-dropdown .option.active {
+        background-color: var(--theme-primary);
+        color: white;
+      }
+      .ts-control input {
+        color: var(--theme-text);
+      }
+      .ts-wrapper.single .ts-control:after {
+        border-color: var(--theme-text-muted) transparent transparent
+          transparent;
+      }
     </style>
-    <link rel="stylesheet" href="assets/css/style.css?v=5">
+    <link rel="stylesheet" href="assets/css/style.css?v=13" />
+    <link rel="stylesheet" href="assets/css/workspace.css?v=3" />
     <script src="https://unpkg.com/lucide@latest"></script>
-</head>
-<body class="d-flex flex-column min-vh-100">
+  </head>
+  <body class="workspace-page">
+    <div class="ws-shell">
+      <!-- Sidebar -->
+      <aside class="ws-rail">
+        <a class="ws-brand" href="index.html">
+          <span class="ws-brandmark"
+            ><img src="assets/images/orbizlogo.png" alt="ORBIZ"
+          /></span>
+          <span class="ws-brandtext">
+            <b>ORBIZ</b>
+            <small>Face Monitoring System</small>
+          </span>
+        </a>
 
-    <nav class="navbar navbar-expand-lg py-3 px-4">
-        <div class="container-fluid">
-            <a class="navbar-brand d-flex align-items-center gap-2 fs-5 fw-semibold text-white" href="index.html">
-                <i data-lucide="shield-check" class="text-white"></i> ORCA <span class="text-secondary fw-normal px-2">|</span> SUPERADMIN
-            </a>
-            <div class="ms-auto d-flex align-items-center gap-3">
-                <span class="text-secondary small">Logged in as <strong class="text-white" id="display-user">...</strong></span>
-                <button id="btn-logout" class="btn btn-outline-secondary btn-sm">Logout</button>
-            </div>
+        <div>
+          <p class="ws-railcap">Administration</p>
+          <div class="ws-nav" role="tablist" aria-orientation="vertical">
+            <button
+              class="ws-navlink active"
+              id="analytics-tab"
+              data-bs-toggle="tab"
+              data-bs-target="#analytics"
+              data-crumb="Analytics &amp; Export"
+              type="button"
+              role="tab"
+              aria-controls="analytics"
+              aria-selected="true"
+            >
+              <i data-lucide="bar-chart-3"></i> Analytics &amp; Export
+            </button>
+            <button
+              class="ws-navlink"
+              id="accounts-tab"
+              data-bs-toggle="tab"
+              data-bs-target="#accounts"
+              data-crumb="Account Management"
+              type="button"
+              role="tab"
+              aria-controls="accounts"
+              aria-selected="false"
+            >
+              <i data-lucide="users"></i> Account Management
+            </button>
+          </div>
         </div>
-    </nav>
 
-    <div class="container-fluid p-4 flex-grow-1">
-        <!-- Tabs Nav -->
-        <ul class="nav nav-tabs mb-4" id="adminTabs" role="tablist" style="border-bottom-color: var(--theme-border);">
-            <li class="nav-item" role="presentation">
-                <button class="nav-link active d-flex align-items-center gap-2" data-bs-toggle="tab" data-bs-target="#analytics" type="button">
-                    <i data-lucide="bar-chart" style="width: 18px;"></i> Analytics & Export
-                </button>
-            </li>
-            <li class="nav-item" role="presentation">
-                <button class="nav-link d-flex align-items-center gap-2" data-bs-toggle="tab" data-bs-target="#accounts" type="button">
-                    <i data-lucide="users" style="width: 18px;"></i> Account Management
-                </button>
-            </li>
-        </ul>
+        <div class="ws-railbottom">
+          <div class="ws-profile">
+            <span class="ws-avatar" id="display-avatar">SA</span>
+            <span class="ws-profiletext">
+              <b id="display-user">...</b>
+              <small>Superadmin</small>
+            </span>
+          </div>
+        </div>
+      </aside>
 
-        <!-- Tabs Content -->
-        <div class="tab-content" id="adminTabsContent">
-            
-            <!-- ANALYTICS TAB -->
-            
-            <div class="tab-pane fade show active" id="analytics" role="tabpanel">
-                
-                <!-- Horizontal Filter Card -->
-                <div class="card mb-4 border-secondary">
-                    <div class="card-body p-4">
-                        <div class="row g-4">
-                            <!-- Dropdowns -->
-                            <div class="col-md-2">
-                                <label class="form-label small text-secondary">Location</label>
-                                <select id="filter-branch" class="form-select form-select-sm">
-                                    <!-- Populated dynamically from config.js -->
-                                </select>
-                            </div>
-                            <div class="col-md-2">
-                                <label class="form-label small text-secondary">Platform</label>
-                                <select id="filter-platform" class="form-select form-select-sm">
-                                    <option value="all">All Platforms</option>
-                                </select>
-                            </div>
-                            <div class="col-md-2">
-                                <label class="form-label small text-secondary">Brand</label>
-                                <select id="filter-brand" class="form-select form-select-sm">
-                                    <option value="all">All Brands</option>
-                                </select>
-                            </div>
-                            <div class="col-md-2">
-                                <label class="form-label small text-secondary">Host</label>
-                                <select id="filter-host" class="form-select form-select-sm">
-                                    <option value="all">All Hosts</option>
-                                </select>
-                            </div>
-                            <div class="col-md-2">
-                                <label class="form-label small text-secondary">Studio</label>
-                                <select id="filter-studio" class="form-select form-select-sm">
-                                    <option value="all">All Studios</option>
-                                </select>
-                            </div>
-                            <div class="col-md-2">
-                                <label class="form-label small text-secondary">Organization</label>
-                                <select id="filter-organization" class="form-select form-select-sm">
-                                    <!-- Populated dynamically from config.js -->
-                                </select>
-                            </div>
+      <!-- Main -->
+      <div class="ws-main">
+        <header class="ws-top">
+          <div class="ws-crumb">
+            <span>Administration</span>
+            <span class="ws-sep">/</span>
+            <strong id="ws-crumb-page">Analytics &amp; Export</strong>
+          </div>
+          <div class="ws-topright">
+            <button
+              id="btn-logout"
+              class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-2"
+            >
+              <i data-lucide="log-out"></i> Logout
+            </button>
+          </div>
+        </header>
 
-                            <div class="col-12 mt-4 d-flex flex-wrap justify-content-between align-items-end gap-3">
-                                <div class="d-flex flex-wrap gap-2 align-items-center bg-dark bg-opacity-25 border border-secondary p-2 rounded-3">
-                                    <span class="small fw-semibold text-secondary ps-2">Date Range:</span>
-                                    <div style="width: 220px;">
-                                        <input type="text" id="fetch-date-range" class="form-control form-control-sm text-center" placeholder="Select Date Range...">
-                                    </div>
-                                    <button id="btn-fetch-data" class="btn btn-sm btn-outline-primary px-3 d-flex align-items-center gap-2">
-                                        <i data-lucide="database" style="width: 14px;"></i> Fetch
-                                    </button>
-                                    <button id="btn-reset-filters" class="btn btn-sm btn-outline-secondary px-3 d-flex align-items-center gap-2" title="Reset Filters">
-                                        <i data-lucide="refresh-ccw" style="width: 14px;"></i> Reset
-                                    </button>
-                                </div>
-                                <div class="text-end d-flex align-items-center gap-3">
-                                    <span class="text-secondary small">Matches: <strong id="match-count" class="text-white fs-6">0</strong></span>
-                                    <button id="btn-download" class="btn btn-sm btn-primary px-4 d-inline-flex align-items-center gap-2">
-                                        <i data-lucide="download" style="width: 14px;"></i> Export CSV
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+        <main class="ws-content">
+          <div class="tab-content" id="adminTabsContent">
+            <!-- ANALYTICS & EXPORT -->
+            <div
+              class="tab-pane fade show active"
+              id="analytics"
+              role="tabpanel"
+              aria-labelledby="analytics-tab"
+            >
+              <div class="ws-heading">
+                <div>
+                  <p class="ws-eyebrow">Administration / Reporting</p>
+                  <h1>Analytics &amp; export</h1>
+                  <p>
+                    Review host monitoring records, filter sessions, and export
+                    data.
+                  </p>
                 </div>
+                <div class="ws-headingactions">
+                  <button
+                    id="btn-download"
+                    class="btn btn-primary btn-sm d-inline-flex align-items-center gap-2"
+                  >
+                    <i data-lucide="download"></i> Export CSV
+                  </button>
+                </div>
+              </div>
 
-                <div class="d-flex justify-content-end mb-3">
-                    <button id="btn-delete-multiple" class="btn btn-sm text-white d-flex align-items-center gap-2 px-3 py-2 shadow-sm" style="background-color: #EF4444; border-radius: 6px; font-weight: 500;" disabled>
-                        <i data-lucide="trash" style="width: 16px;"></i> Delete Multiple Schedules
+              <div class="ws-analyticslayout">
+                <!-- Filters -->
+                <section class="ws-panel">
+                  <div class="ws-panelhead">
+                    <h2>Filter records</h2>
+                    <i data-lucide="filter"></i>
+                  </div>
+                  <div class="ws-panelbody ws-filterbody">
+                    <label class="ws-field" for="filter-branch">
+                      <span>Location</span>
+                      <select
+                        id="filter-branch"
+                        class="form-select form-select-sm"
+                      >
+                        <!-- Populated dynamically from config.js -->
+                      </select>
+                    </label>
+                    <label class="ws-field" for="filter-platform">
+                      <span>Platform</span>
+                      <select
+                        id="filter-platform"
+                        class="form-select form-select-sm"
+                      >
+                        <option value="all">All Platforms</option>
+                      </select>
+                    </label>
+                    <label class="ws-field" for="filter-brand">
+                      <span>Brand</span>
+                      <select
+                        id="filter-brand"
+                        class="form-select form-select-sm"
+                      >
+                        <option value="all">All Brands</option>
+                      </select>
+                    </label>
+                    <label class="ws-field" for="filter-host">
+                      <span>Host</span>
+                      <select
+                        id="filter-host"
+                        class="form-select form-select-sm"
+                      >
+                        <option value="all">All Hosts</option>
+                      </select>
+                    </label>
+                    <label class="ws-field" for="filter-studio">
+                      <span>Studio</span>
+                      <select
+                        id="filter-studio"
+                        class="form-select form-select-sm"
+                      >
+                        <option value="all">All Studios</option>
+                      </select>
+                    </label>
+                    <label class="ws-field" for="filter-organization">
+                      <span>Organization</span>
+                      <select
+                        id="filter-organization"
+                        class="form-select form-select-sm"
+                      >
+                        <!-- Populated dynamically from config.js -->
+                      </select>
+                    </label>
+                    <label class="ws-field" for="fetch-date-range">
+                      <span>Date range</span>
+                      <input
+                        type="text"
+                        id="fetch-date-range"
+                        class="form-control form-control-sm"
+                        placeholder="Select date range"
+                      />
+                    </label>
+                    <div class="btnrow">
+                      <button
+                        id="btn-fetch-data"
+                        class="btn btn-primary btn-sm d-inline-flex justify-content-center align-items-center gap-2"
+                      >
+                        <i data-lucide="database"></i> Fetch
+                      </button>
+                      <button
+                        id="btn-reset-filters"
+                        class="btn btn-outline-secondary btn-sm d-inline-flex justify-content-center align-items-center gap-2"
+                        title="Reset Filters"
+                      >
+                        <i data-lucide="refresh-ccw"></i> Reset
+                      </button>
+                    </div>
+                  </div>
+                </section>
+
+                <!-- Records -->
+                <section class="ws-panel ws-tablepanel">
+                  <div class="ws-panelhead">
+                    <h2>Session records</h2>
+                    <span class="ws-tag">Firebase data</span>
+                  </div>
+                  <div class="ws-recordstools">
+                    <span>Matches <strong id="match-count">0</strong></span>
+                    <button
+                      id="btn-delete-multiple"
+                      class="btn btn-outline-danger btn-sm d-inline-flex align-items-center gap-2"
+                      disabled
+                    >
+                      <i data-lucide="trash-2"></i> Delete Multiple Schedules
                     </button>
-                </div>
-                <!-- Data Table -->
-                <div class="card border-secondary">
-                    <div class="card-body p-0">
-                        <div class="table-responsive">
-                            <table class="table table-bordered table-hover align-middle mb-0" style="font-size: 0.85rem; border-color: var(--theme-border);">
-                                <thead style="background-color: rgba(0,0,0,0.2);">
-                                    <tr class="text-center text-uppercase text-secondary fw-semibold" style="font-size: 0.75rem; letter-spacing: 0.05em;">
-                                        <th class="py-3" style="width: 40px; border-bottom: 2px solid var(--theme-border);"><input id="check-all" class="form-check-input bg-transparent border-secondary" type="checkbox"></th>
-                                        <th class="py-3" style="border-bottom: 2px solid var(--theme-border);">Branch</th>
-                                        <th class="py-3" style="border-bottom: 2px solid var(--theme-border);">Organization</th>
-                                        <th class="py-3" style="border-bottom: 2px solid var(--theme-border);">Date</th>
-                                        <th class="py-3" style="border-bottom: 2px solid var(--theme-border);">Schedule</th>
-                                        <th class="py-3" style="border-bottom: 2px solid var(--theme-border);">Studio</th>
-                                        <th class="py-3" style="border-bottom: 2px solid var(--theme-border);">Brand</th>
-                                        <th class="py-3" style="border-bottom: 2px solid var(--theme-border);">Platform</th>
-                                        <th class="py-3" style="border-bottom: 2px solid var(--theme-border);">Host Name</th>
-                                        <th class="py-3" style="border-bottom: 2px solid var(--theme-border);">Facing Camera(%)</th>
-                                        <th class="py-3" style="border-bottom: 2px solid var(--theme-border);">Speaking(%)</th>
-                                        <th class="py-3" style="border-bottom: 2px solid var(--theme-border);">Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="logs-tbody" class="text-center">
-                                    <tr><td colspan="12" class="text-center py-5 text-secondary">Loading data from Firebase...</td></tr>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                    <div class="card-footer bg-transparent py-3 d-flex flex-column flex-md-row justify-content-between align-items-center gap-3 border-top border-secondary">
-                        <small class="text-secondary" id="pagination-info">Showing 0 of 0 entries</small>
-                        <nav>
-                            <ul class="pagination pagination-sm mb-0" id="pagination-ul">
-                                <!-- Pagination generated via JS -->
-                            </ul>
-                        </nav>
-                    </div>
-                </div>
+                  </div>
+                  <div class="ws-tablewrap">
+                    <table class="ws-table">
+                      <thead>
+                        <tr>
+                          <th style="width: 36px">
+                            <input
+                              id="check-all"
+                              class="form-check-input"
+                              type="checkbox"
+                              aria-label="Select all"
+                            />
+                          </th>
+                          <th>Branch</th>
+                          <th>Organization</th>
+                          <th>Date</th>
+                          <th>Schedule</th>
+                          <th>Studio</th>
+                          <th>Brand</th>
+                          <th>Platform</th>
+                          <th>Host Name</th>
+                          <th>Facing Camera (%)</th>
+                          <th>Speaking (%)</th>
+                          <th>Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody id="logs-tbody">
+                        <tr>
+                          <td
+                            colspan="12"
+                            class="text-center py-5 text-secondary"
+                          >
+                            Loading data from Firebase...
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                  <div class="ws-tablefoot">
+                    <small id="pagination-info">Showing 0 of 0 entries</small>
+                    <nav>
+                      <ul
+                        class="pagination pagination-sm mb-0"
+                        id="pagination-ul"
+                      >
+                        <!-- Pagination generated via JS -->
+                      </ul>
+                    </nav>
+                  </div>
+                </section>
+              </div>
             </div>
 
-
-            <!-- ACCOUNTS TAB -->
-            <div class="tab-pane fade" id="accounts" role="tabpanel">
-                <div class="row g-4">
-                    <!-- Create User Form -->
-                    <div class="col-lg-4">
-                        <div class="card">
-                            <div class="card-header py-3">
-                                <h6 class="mb-0 fw-semibold d-flex align-items-center gap-2">
-                                    <i data-lucide="user-plus" class="text-secondary" style="width: 18px;"></i> Create New Account
-                                </h6>
-                            </div>
-                            <div class="card-body">
-                                <form id="form-create-user">
-                                    <div class="mb-3">
-                                        <label class="form-label small text-secondary">Username</label>
-                                        <input type="text" id="new-username" class="form-control form-control-sm" required>
-                                    </div>
-                                    <div class="mb-3">
-                                        <label class="form-label small text-secondary">Password</label>
-                                        <input type="password" id="new-password" class="form-control form-control-sm" required>
-                                    </div>
-                                    <div class="mb-4">
-                                        <label class="form-label small text-secondary">Role</label>
-                                        <select id="new-role" class="form-select form-select-sm">
-                                            <option value="operator">Operator (Monitor Only)</option>
-                                            <option value="admin">Admin (Upload Schedule Only)</option>
-                                            <option value="superadmin">Superadmin (Full Access)</option>
-                                        </select>
-                                    </div>
-                                    <button type="submit" id="btn-create-user" class="btn btn-primary w-100">Create Account</button>
-                                </form>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Users List -->
-                    <div class="col-lg-8">
-                        <div class="card h-100">
-                            <div class="card-body p-0">
-                                <div class="table-responsive">
-                                    <table class="table table-hover mb-0">
-                                        <thead>
-                                            <tr>
-                                                <th class="ps-4 py-3">Username</th>
-                                                <th class="py-3">Role</th>
-                                                <th class="py-3">Created At</th>
-                                                <th class="pe-4 py-3 text-end">Action</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody id="users-tbody">
-                                            <tr><td colspan="4" class="text-center py-4 text-secondary">Loading accounts...</td></tr>
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+            <!-- ACCOUNT MANAGEMENT -->
+            <div
+              class="tab-pane fade"
+              id="accounts"
+              role="tabpanel"
+              aria-labelledby="accounts-tab"
+            >
+              <div class="ws-heading">
+                <div>
+                  <p class="ws-eyebrow">Administration / Access</p>
+                  <h1>Account management</h1>
+                  <p>
+                    Manage operator, admin, and superadmin accounts for the
+                    workspace.
+                  </p>
                 </div>
-
-                <!-- Branch Studio Counts -->
-                <div class="row g-4 mt-1">
-                    <div class="col-12">
-                        <div class="card">
-                            <div class="card-header py-3">
-                                <h6 class="mb-0 fw-semibold d-flex align-items-center gap-2">
-                                    <i data-lucide="settings" class="text-secondary" style="width: 18px;"></i> Branch Studio Settings
-                                </h6>
-                            </div>
-                            <div class="card-body">
-                                <form id="form-branch-config" class="d-flex flex-wrap align-items-end gap-3">
-                                    <div id="branch-config-inputs" class="d-flex flex-wrap gap-3"></div>
-                                    <button type="submit" id="btn-save-branch-config" class="btn btn-primary btn-sm">Save Studio Counts</button>
-                                </form>
-                                <p class="text-secondary small mt-2 mb-0">Studio count applies to the admin Command Center grid. Active studios stay visible until session ends even if the count is lowered.</p>
-                            </div>
-                        </div>
-                    </div>
+                <div class="ws-headingactions">
+                  <button
+                    id="btn-open-create-user"
+                    class="btn btn-primary btn-sm d-inline-flex align-items-center gap-2"
+                  >
+                    <i data-lucide="user-plus"></i> Create account
+                  </button>
                 </div>
+              </div>
+
+              <div class="ws-accountsgrid">
+                <!-- User accounts -->
+                <section class="ws-panel">
+                  <div class="ws-panelhead">
+                    <h2>User accounts</h2>
+                    <i data-lucide="users"></i>
+                  </div>
+                  <div class="ws-tablewrap">
+                    <table class="ws-table">
+                      <thead>
+                        <tr>
+                          <th>Username</th>
+                          <th>Role</th>
+                          <th>Created At</th>
+                          <th class="text-end">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody id="users-tbody">
+                        <tr>
+                          <td
+                            colspan="4"
+                            class="text-center py-4 text-secondary"
+                          >
+                            Loading accounts...
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
+
+                <div class="ws-sidecol">
+                  <!-- Branch studio settings -->
+                  <section class="ws-panel">
+                    <div class="ws-panelhead">
+                      <h2>Branch studio settings</h2>
+                      <i data-lucide="settings-2"></i>
+                    </div>
+                    <div class="ws-panelbody">
+                      <form id="form-branch-config">
+                        <div
+                          class="ws-settinglist"
+                          id="branch-config-inputs"
+                        ></div>
+                        <button
+                          type="submit"
+                          id="btn-save-branch-config"
+                          class="btn btn-primary btn-sm ws-settingsave"
+                        >
+                          Save Studio Counts
+                        </button>
+                      </form>
+                      <p class="ws-muted">
+                        Studio count applies to the admin Command Center grid.
+                        Active studios stay visible until their session ends
+                        even if the count is lowered.
+                      </p>
+                    </div>
+                  </section>
+
+                  <!-- Access roles -->
+                  <section class="ws-panel">
+                    <div class="ws-panelhead">
+                      <h2>Access roles</h2>
+                      <i data-lucide="shield-check"></i>
+                    </div>
+                    <div class="ws-panelbody ws-roles">
+                      <div class="ws-roleitem">
+                        <b>Operator</b>
+                        <small
+                          >Studio monitor — camera, microphone, and live session
+                          metrics.</small
+                        >
+                      </div>
+                      <div class="ws-roleitem">
+                        <b>Admin</b>
+                        <small
+                          >Command Center studio overview and Master Schedule
+                          management.</small
+                        >
+                      </div>
+                      <div class="ws-roleitem">
+                        <b>Superadmin</b>
+                        <small
+                          >Full access — analytics, export, accounts, and branch
+                          capacity settings.</small
+                        >
+                      </div>
+                      <p class="ws-muted">
+                        Role permissions are enforced by the existing
+                        authentication system.
+                      </p>
+                    </div>
+                  </section>
+                </div>
+              </div>
             </div>
+          </div>
+        </main>
 
-        </div>
+        <footer class="ws-foot">
+          <span>ORBIZ Face Monitoring System</span>
+          <span>Superadmin &middot; Developed by Jaksa Setia Alam</span>
+        </footer>
+      </div>
     </div>
 
-    <!-- Footer -->
-    <footer class="text-center py-3 mt-auto" style="border-top: 1px solid var(--theme-border); background-color: var(--theme-bg);">
-        <small class="text-secondary">&copy; 2026 ORCA Operator. Developed by Jaksa Setia Alam</small>
-    </footer>
+    <!-- Create account dialog -->
+    <dialog class="ws-dialog" id="create-user-dialog">
+      <div class="ws-dialoghead">
+        <h2>Create new account</h2>
+        <button
+          type="button"
+          class="ws-dialogclose"
+          id="btn-close-create-user"
+          aria-label="Close"
+        >
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <form id="form-create-user" class="ws-dialogbody">
+        <label class="ws-field" for="new-username">
+          <span>Username</span>
+          <input type="text" id="new-username" class="form-control" required />
+        </label>
+        <label class="ws-field" for="new-password">
+          <span>Password</span>
+          <input
+            type="password"
+            id="new-password"
+            class="form-control"
+            required
+          />
+        </label>
+        <label class="ws-field" for="new-role">
+          <span>Role</span>
+          <select id="new-role" class="form-select">
+            <option value="operator">Operator — Studio monitoring</option>
+            <option value="admin">
+              Admin — Command Center &amp; schedules
+            </option>
+            <option value="superadmin">Superadmin — Full access</option>
+          </select>
+        </label>
+        <button
+          type="submit"
+          id="btn-create-user"
+          class="btn btn-primary w-100"
+        >
+          Create Account
+        </button>
+      </form>
+    </dialog>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js" integrity="sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL" crossorigin="anonymous"></script>
+    <script
+      src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"
+      integrity="sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL"
+      crossorigin="anonymous"
+    ></script>
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
     <script src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js"></script>
-    <script>try { lucide.createIcons(); } catch(e) { console.warn(e); }</script>
-    <script type="module" src="assets/js/superadmin.js?v=6"></script>
-</body>
+    <script>
+      try {
+        lucide.createIcons();
+      } catch (e) {
+        console.warn(e);
+      }
+    </script>
+    <script type="module" src="assets/js/superadmin.js?v=7"></script>
+    <script>
+      document.addEventListener("shown.bs.tab", (e) => {
+        document.querySelectorAll(".ws-navlink").forEach((btn) => {
+          btn.classList.toggle("active", btn === e.target);
+        });
+        const crumb = e.target.getAttribute("data-crumb");
+        if (crumb) document.getElementById("ws-crumb-page").textContent = crumb;
+      });
+
+      const createDialog = document.getElementById("create-user-dialog");
+      const btnOpenCreate = document.getElementById("btn-open-create-user");
+      const btnCloseCreate = document.getElementById("btn-close-create-user");
+      if (btnOpenCreate && createDialog)
+        btnOpenCreate.addEventListener("click", () => createDialog.showModal());
+      if (btnCloseCreate && createDialog)
+        btnCloseCreate.addEventListener("click", () => createDialog.close());
+    </script>
+  </body>
 </html>

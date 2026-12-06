@@ -7,6 +7,7 @@ if (!authData || authData.role !== 'superadmin') {
     window.location.href = 'login.html';
 }
 document.getElementById('display-user').textContent = authData.username;
+document.getElementById('display-avatar').textContent = authData.username.slice(0, 2).toUpperCase();
 
 document.getElementById('btn-logout').addEventListener('click', () => {
     sessionStorage.removeItem('orca_auth');
@@ -235,18 +236,28 @@ function renderLogs() {
             <td class="fw-medium text-white">${l.brand || '-'}</td>
             <td>${l.platform || '-'}</td>
             <td class="text-uppercase fw-semibold text-white">${l.host_name || '-'}</td>
-            <td class="fw-bold ${l.facing_camera_pct < 50 ? 'text-danger' : 'text-success'}">${l.facing_camera_pct}</td>
-            <td class="fw-bold ${l.speaking_pct < 20 ? 'text-warning' : 'text-success'}">${l.speaking_pct}</td>
+            <td>
+                <span class="ws-pct ${(Number(l.facing_camera_pct) || 0) < 50 ? 'bad' : 'good'}">
+                    <span class="ws-pcttrack"><i style="width: ${Math.min(100, Math.max(0, Number(l.facing_camera_pct) || 0))}%"></i></span>
+                    ${l.facing_camera_pct}
+                </span>
+            </td>
+            <td>
+                <span class="ws-pct ${(Number(l.speaking_pct) || 0) < 20 ? 'warn' : 'good'}">
+                    <span class="ws-pcttrack"><i style="width: ${Math.min(100, Math.max(0, Number(l.speaking_pct) || 0))}%"></i></span>
+                    ${l.speaking_pct}
+                </span>
+            </td>
             <td>
                 <div class="d-flex justify-content-center gap-1">
-                    <button class="btn btn-sm text-white d-flex align-items-center gap-1 px-2 py-1 shadow-sm" style="background-color: #531165; border-radius: 4px; font-size: 0.75rem;" onclick="alert('Detail feature coming soon')">
+                    <button class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1" onclick="alert('Detail feature coming soon')">
                         <i data-lucide="eye" style="width: 12px; height: 12px;"></i> Detail
                     </button>
-                    <button class="btn btn-sm text-dark d-flex align-items-center gap-1 px-2 py-1 shadow-sm" style="background-color: #F59E0B; border-radius: 4px; font-size: 0.75rem; font-weight: 500;" onclick="alert('Edit feature coming soon')">
+                    <button class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1" onclick="alert('Edit feature coming soon')">
                         <i data-lucide="edit" style="width: 12px; height: 12px;"></i> Edit
                     </button>
-                    <button class="btn btn-sm text-white d-flex align-items-center gap-1 px-2 py-1 shadow-sm" style="background-color: #EF4444; border-radius: 4px; font-size: 0.75rem;" onclick="deleteLog('${l.id}')">
-                        <i data-lucide="trash" style="width: 12px; height: 12px;"></i> Delete
+                    <button class="btn btn-sm btn-outline-danger d-inline-flex align-items-center gap-1" onclick="deleteLog('${l.id}')">
+                        <i data-lucide="trash-2" style="width: 12px; height: 12px;"></i> Delete
                     </button>
                 </div>
             </td>
@@ -400,22 +411,25 @@ async function loadAccounts() {
             return;
         }
 
-        tbodyUsers.innerHTML = users.map(u => `
+        tbodyUsers.innerHTML = users.map(u => {
+            const initials = String(u.username || '?').slice(0, 2).toUpperCase();
+            const roleClass = u.role === 'operator' ? 'ws-role ws-role-operator' : 'ws-role';
+            return `
             <tr>
-                <td class="ps-4 fw-medium">${u.username}</td>
                 <td>
-                    <span class="badge ${u.role === 'superadmin' ? 'bg-danger' : (u.role === 'admin' ? 'bg-primary' : 'bg-white')}">
-                        ${u.role.toUpperCase()}
-                    </span>
+                    <span class="ws-account"><span class="ws-accountavatar">${initials}</span>${u.username}</span>
+                </td>
+                <td>
+                    <span class="${roleClass}">${u.role.toUpperCase()}</span>
                 </td>
                 <td class="text-secondary small">${u.createdAt ? new Date(u.createdAt).toLocaleDateString() : '-'}</td>
-                <td class="pe-4 text-end">
-                    <button class="btn btn-outline-danger btn-sm" onclick="deleteAccount('${u.id}', '${u.username}')" ${u.username === authData.username ? 'disabled' : ''}>
-                        <i data-lucide="trash" style="width: 14px;"></i>
+                <td class="text-end">
+                    <button class="btn btn-outline-danger btn-sm" onclick="deleteAccount('${u.id}', '${u.username}')" ${u.username === authData.username ? 'disabled' : ''} aria-label="Delete ${u.username}">
+                        <i data-lucide="trash-2" style="width: 14px;"></i>
                     </button>
                 </td>
-            </tr>
-        `).join('');
+            </tr>`;
+        }).join('');
         try { lucide.createIcons(); } catch(e) { console.warn(e); }
     } catch (e) {
         tbodyUsers.innerHTML = `<tr><td colspan="4" class="text-danger text-center">Error loading accounts: ${e.message}</td></tr>`;
@@ -435,6 +449,8 @@ formCreateUser.addEventListener('submit', async (e) => {
         await createUser(u, p, r);
         document.getElementById('new-username').value = '';
         document.getElementById('new-password').value = '';
+        const createDialog = document.getElementById('create-user-dialog');
+        if (createDialog) createDialog.close();
         await loadAccounts();
     } catch (e) {
         alert(e.message);
@@ -465,9 +481,12 @@ function renderBranchConfigInputs() {
     if (!branchConfigInputs) return;
     if (branchConfigInputs.children.length === 0) {
         branchConfigInputs.innerHTML = BRANCHES.map(b => `
-            <div>
-                <label class="form-label small text-secondary mb-1">${b.name} (${b.suffix})</label>
-                <input type="number" min="1" max="99" class="form-control form-control-sm" data-branch="${b.name}" style="width: 120px;">
+            <div class="ws-settingrow">
+                <div>
+                    <b>${b.name}</b>
+                    <small>${b.suffix}</small>
+                </div>
+                <input type="number" min="1" max="99" class="form-control form-control-sm" data-branch="${b.name}" aria-label="${b.name} studio count">
             </div>
         `).join('');
     }

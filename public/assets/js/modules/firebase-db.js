@@ -173,6 +173,39 @@ export async function uploadSchedule(scheduleArray, branch, organization) {
     ]);
 }
 
+// Per-record write for the schedule modal. Unlike uploadSchedule (bulk sync),
+// this never deletes or rewrites unrelated documents — a single edit must not
+// commit pending Excel imports or remove other schedules. Returns the doc id.
+export async function saveScheduleRecord(record, branch, organization) {
+    if (!branch || !organization) throw new Error("Branch and Organization are required to save a schedule.");
+    const docData = {
+        date: record.date || '',
+        studio: record.studio || '',
+        hostName: record.hostName || '',
+        brand: record.brand || '',
+        platform: record.platform || '',
+        location: record.location || '',
+        startTime: record.startTime || '',
+        endTime: record.endTime || '',
+        branch,
+        organization
+    };
+    if (record.id) {
+        // merge keeps any unrelated fields a legacy document may carry.
+        await setDoc(doc(db, "schedules", record.id), docData, { merge: true });
+        return record.id;
+    }
+    const ref = await addDoc(collection(db, "schedules"), docData);
+    return ref.id;
+}
+
+// Per-record delete: removes one document by id. Never uses the bulk
+// uploadSchedule diff, so unrelated schedules and pending imports stay intact.
+export async function deleteScheduleRecord(id) {
+    if (!id) throw new Error("Schedule id is required.");
+    await deleteDoc(doc(db, "schedules", id));
+}
+
 export async function getSchedule(branch = null, organization = null) {
     let q = collection(db, "schedules");
     if (branch) {

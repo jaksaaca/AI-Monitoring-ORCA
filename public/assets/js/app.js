@@ -10,7 +10,7 @@
 
 import * as FaceDetector from './modules/face-detector.js';
 import * as GazeClassifier from './modules/gaze-classifier.js';
-import * as VAD from './modules/vad.js';
+import * as VAD from './modules/vad.js?v=2';
 import * as Session from './modules/session.js';
 import { drawOverlay } from './modules/canvas-overlay.js?v=2';
 import { workerRequestAnimationFrame, workerCancelAnimationFrame, workerSetInterval, workerClearInterval } from './modules/worker-timer.js';
@@ -27,27 +27,35 @@ window.addEventListener('unhandledrejection', (e) => {
     console.error('[ORCA Unhandled Promise]', e.reason);
 });
 
-// Branch Selection
-let currentBranch = sessionStorage.getItem('orca_branch');
-let branchModalInstance = null;
+// Location selection: sessionStorage keeps the current tab, localStorage
+// remembers the operator's last location across visits.
+let currentBranch = sessionStorage.getItem('orca_branch') || localStorage.getItem('orca_branch_last');
+if (currentBranch && !BRANCHES.some(b => b.name === currentBranch)) currentBranch = null;
+if (currentBranch) sessionStorage.setItem('orca_branch', currentBranch);
+let branchChangeToken = 0;
 
-window.selectBranch = function(branch) {
-    sessionStorage.setItem('orca_branch', branch);
+async function selectBranch(branch) {
+    if (isSessionActive || !branch || branch === currentBranch) return;
+    if (!BRANCHES.some(b => b.name === branch)) return;
+
+    const token = ++branchChangeToken;
     currentBranch = branch;
-    if (branchModalInstance) branchModalInstance.hide();
-    
-    // Update label on UI
-    document.getElementById('system-status-text').textContent = `System Ready (${branch})`;
-    
-    // Fetch this branch's schedule if we don't have it yet (scheduleDb is
-    // now branch-scoped to cut Firestore reads)
-    if (scheduleDb.some(s => s.branch && s.branch.toLowerCase() === branch.toLowerCase())) {
-        populateStudios();
-    } else if (refreshSchedule) {
-        refreshSchedule();
-    }
-    refreshStudioStatuses();
-};
+    sessionStorage.setItem('orca_branch', branch);
+    localStorage.setItem('orca_branch_last', branch);
+
+    syncLocationButtons();
+    resetStudioInfo();
+    setStudioPlaceholder('Loading schedule...', true);
+    systemStatusText.textContent = `System Ready (${branch})`;
+
+    await refreshSchedule();
+    if (token !== branchChangeToken) return;
+
+    await refreshStudioStatuses();
+    subscribeScheduleSignal(branch);
+    updateStartState();
+}
+window.selectBranch = selectBranch;
 
 // ============================================
 const loadingScreen  = document.getElementById('loading-screen');
@@ -87,6 +95,7 @@ const statFacing     = document.getElementById('stat-facing');
 const statHeadDown   = document.getElementById('stat-head-down');
 const statNotFacing  = document.getElementById('stat-not-facing');
 const statOffFrame   = document.getElementById('stat-off-frame');
+const sessionHint    = document.getElementById('session-hint');
 
 // ============================================
 // APPLICATION STATE
@@ -124,25 +133,12 @@ let currentFps       = 0;
 // ============================================
 async function initialize() {
     try {
-        // Generate branch modal buttons from config
-        const branchBtnContainer = document.getElementById('branch-buttons');
-        if (branchBtnContainer) {
-            branchBtnContainer.innerHTML = BRANCHES.map(b => `
-                <button type="button" class="btn btn-outline-light btn-lg" onclick="selectBranch('${b.name}')">
-                    <i data-lucide="map-pin" class="icon-sm me-2"></i> ${b.name} Studio
-                </button>
-            `).join('');
-            if (window.lucide) {
-                try { lucide.createIcons({ root: branchBtnContainer }); } catch(e) { console.warn(e); }
-            }
-        }
+        // Location is chosen inline in the Studio & Session panel — no modal.
+        renderLocationControl();
 
-        if (!currentBranch) {
-            branchModalInstance = new bootstrap.Modal(document.getElementById('branchModal'));
-            branchModalInstance.show();
-        } else {
-            document.getElementById('system-status-text').textContent = `System Ready (${currentBranch})`;
-            
+        if (currentBranch) {
+            systemStatusText.textContent = `System Ready (${currentBranch})`;
+
             // Auto-Release Dangling Studio Status (if page was refreshed)
             const danglingStudio = sessionStorage.getItem('orca_active_studio');
             if (danglingStudio) {
@@ -163,6 +159,9 @@ async function initialize() {
                     console.error("Failed to parse backup session", e);
                 }
             }
+        } else {
+            systemStatusText.textContent = 'Select Location';
+            setStudioPlaceholder('Select a location first', true);
         }
 
         setLoadingProgress(5, 'Initializing AI models...');
@@ -196,13 +195,32 @@ async function initialize() {
         // Branch-scoped when a branch is known — avoids reading the other
         // branch's rows on every boot/signal (Firestore read quota).
         refreshSchedule = async () => {
+            const branch = currentBranch;
+            if (!branch) {
+                scheduleDb = [];
+                populateStudios();
+                return;
+            }
+            if (!isSessionActive) {
+                scheduleLoading = true;
+                updateStartState();
+            }
             try {
-                scheduleDb = await getSchedule(currentBranch || null);
-                if (currentBranch && !isSessionActive) {
-                    populateStudios();
-                }
+                const rows = await getSchedule(branch);
+                if (branch !== currentBranch) return; // a newer location selection won
+                scheduleDb = rows;
+                if (!isSessionActive) populateStudios();
             } catch (err) {
                 console.warn("[Schedule] Fetch error:", err);
+                if (branch === currentBranch && !isSessionActive) {
+                    resetStudioInfo();
+                    setStudioPlaceholder('Unable to load schedule — check connection', true);
+                }
+            } finally {
+                if (branch === currentBranch && !isSessionActive) {
+                    scheduleLoading = false;
+                    updateStartState();
+                }
             }
         };
         await refreshSchedule();
@@ -212,22 +230,7 @@ async function initialize() {
         // every heartbeat, which was the biggest RTDB bandwidth consumer.
         // Kick-out detection uses a single-studio subscription during sessions.
         await refreshStudioStatuses();
-
-        // Listen to schedule signals (Real-time sync triggered by Admin)
-        let initialSignalFired = false;
-        if (currentBranch) {
-            listenToScheduleSignal(currentBranch, (timestamp) => {
-                if (!initialSignalFired) {
-                    initialSignalFired = true;
-                    return; // Skip first trigger on boot
-                }
-                if (timestamp) {
-                    console.log(`[Schedule] Signal received! Fetching new schedule...`);
-                    refreshSchedule();
-                    refreshStudioStatuses();
-                }
-            });
-        }
+        subscribeScheduleSignal(currentBranch);
 
         // Wait a moment then show app
         await sleep(500);
@@ -235,8 +238,9 @@ async function initialize() {
         appContainer.classList.remove('d-none');
         appContainer.classList.add('d-flex');
 
-        systemStatusText.textContent = 'System Ready';
+        systemStatusText.textContent = currentBranch ? `System Ready (${currentBranch})` : 'Select Location';
         systemDot.classList.remove('recording');
+        updateStartState();
 
         // Start render loop (or AI-only mode if tab opened in background)
         if (document.hidden) {
@@ -293,6 +297,7 @@ async function startCamera(deviceId = null) {
         console.warn('[Camera] Failed:', e);
         noCameraOverlay.classList.remove('d-none');
     }
+    updateStartState();
 }
 
 function resizeCanvas() {
@@ -591,9 +596,11 @@ function formatDuration(totalSeconds) {
 let activeSchedule = null;
 let scheduleDb = [];
 let refreshSchedule = null; // assigned inside initialize(), used by selectBranch
+let scheduleLoading = false;
 
 let currentStudioStatuses = {};
 let unsubscribeOwnStudio = null;
+let unsubscribeScheduleSignal = null;
 
 // One-shot branch status fetch for the dropdown (anti-overlap labels).
 // No listener held open — refreshed at boot, on branch change, on schedule
@@ -614,7 +621,78 @@ const infoBrand = document.getElementById('info-brand');
 const infoDate = document.getElementById('info-date');
 const infoTime = document.getElementById('info-time');
 
+// ---- Location control (inline segmented buttons) ----
+function renderLocationControl() {
+    const container = document.getElementById('location-segments');
+    if (!container) return;
+    container.innerHTML = BRANCHES.map(b => `
+        <button type="button" class="seg-btn" data-branch="${b.name}" aria-pressed="false">
+            <i data-lucide="map-pin" class="icon-sm"></i> ${b.name} Studio
+        </button>
+    `).join('');
+    container.querySelectorAll('[data-branch]').forEach(btn => {
+        btn.addEventListener('click', () => selectBranch(btn.dataset.branch));
+    });
+    syncLocationButtons();
+    try { lucide.createIcons({ root: container }); } catch (e) { console.warn(e); }
+}
+
+function syncLocationButtons() {
+    document.querySelectorAll('#location-segments [data-branch]').forEach(btn => {
+        btn.setAttribute('aria-pressed', btn.dataset.branch === currentBranch ? 'true' : 'false');
+        btn.disabled = isSessionActive;
+    });
+}
+
+function subscribeScheduleSignal(branch) {
+    if (unsubscribeScheduleSignal) {
+        unsubscribeScheduleSignal();
+        unsubscribeScheduleSignal = null;
+    }
+    if (!branch) return;
+    let initialSignalFired = false;
+    unsubscribeScheduleSignal = listenToScheduleSignal(branch, (timestamp) => {
+        if (!initialSignalFired) {
+            initialSignalFired = true;
+            return; // Skip first trigger on boot
+        }
+        if (timestamp) {
+            console.log(`[Schedule] Signal received! Fetching new schedule...`);
+            refreshSchedule();
+            refreshStudioStatuses();
+        }
+    });
+}
+
+// ---- Schedule / studio state helpers ----
+function setStudioPlaceholder(text, disabled) {
+    studioSelect.innerHTML = '';
+    const opt = document.createElement('option');
+    opt.value = '';
+    opt.disabled = true;
+    opt.selected = true;
+    opt.textContent = text;
+    studioSelect.appendChild(opt);
+    studioSelect.disabled = !!disabled || isSessionActive;
+}
+
+function resetStudioInfo() {
+    activeSchedule = null;
+    currentStudioStatuses = {};
+    infoHost.textContent = '-';
+    infoBrand.textContent = '-';
+    infoDate.textContent = '-';
+    infoTime.textContent = '-';
+}
+
 function populateStudios() {
+    if (!currentBranch) {
+        setStudioPlaceholder('Select a location first', true);
+        resetStudioInfo();
+        updateStartState();
+        return;
+    }
+
     // Debug: log raw schedule data
     console.log('[Schedule] Raw scheduleDb count:', scheduleDb.length);
     console.log('[Schedule] Current branch:', currentBranch);
@@ -634,6 +712,7 @@ function populateStudios() {
     const studios = [...new Set(branchSchedule.map(s => s.studio).filter(Boolean))];
     console.log('[Schedule] Unique studios:', studios);
     
+    studioSelect.disabled = isSessionActive;
     if (studios.length > 0) {
         studioSelect.innerHTML = '<option value="" disabled selected>Choose Studio...</option>';
         studios.sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).forEach(studio => {
@@ -646,16 +725,13 @@ function populateStudios() {
     } else {
         studioSelect.innerHTML = '<option value="" disabled selected>No Schedule Uploaded for ' + currentBranch + '</option>';
         studioSelect.innerHTML += '<option value="Test Studio">Test Studio (Ad-hoc Testing)</option>';
-        infoHost.textContent = "-";
-        infoBrand.textContent = "-";
-        infoDate.textContent = "-";
-        infoTime.textContent = "-";
-        activeSchedule = null;
+        resetStudioInfo();
     }
     
     if (studioSelect.value) {
         studioSelect.dispatchEvent(new Event('change'));
     }
+    updateStartState();
 }
 
 // Refresh status labels when user opens the dropdown (fresh without a listener)
@@ -663,6 +739,7 @@ studioSelect.addEventListener('mousedown', refreshStudioStatuses);
 
 // Update UI when Studio changes
 studioSelect.addEventListener('change', () => {
+    try {
     const studio = studioSelect.value;
     
     // Filter schedules for this studio AND current branch
@@ -761,7 +838,33 @@ studioSelect.addEventListener('change', () => {
         infoDate.textContent = todayStr;
         infoTime.textContent = "-";
     }
+    } finally {
+        updateStartState();
+    }
 });
+
+// Single source of truth for the Start button: location + studio + schedule +
+// camera + microphone, and never while a session is already running.
+function updateStartState() {
+    const branchOk = !!currentBranch;
+    const studioOk = !!studioSelect.value && !!activeSchedule;
+    const camOk = !!(currentStream && currentStream.getVideoTracks().some(t => t.readyState === 'live'));
+    const micOk = VAD.isReady();
+    const ready = branchOk && !scheduleLoading && studioOk && camOk && micOk && !isSessionActive;
+    btnStart.disabled = !ready;
+
+    let hint = '';
+    if (!branchOk) hint = 'Select a location to begin.';
+    else if (scheduleLoading) hint = 'Loading schedule...';
+    else if (!studioSelect.value) hint = 'Select a studio.';
+    else if (!activeSchedule) hint = 'No schedule is available for this studio.';
+    else if (!camOk) hint = 'Camera is not ready.';
+    else if (!micOk) hint = 'Microphone is not ready.';
+    if (sessionHint) {
+        sessionHint.textContent = hint;
+        sessionHint.classList.toggle('d-none', !hint);
+    }
+}
 
 
 // ============================================
@@ -928,6 +1031,8 @@ btnStart.addEventListener('click', async () => {
     btnStart.disabled = true;
     btnStop.disabled = false;
     studioSelect.disabled = true;
+    syncLocationButtons();
+    updateStartState();
 
     // UI
     recOverlay.classList.remove('d-none');
@@ -998,14 +1103,15 @@ btnStop.addEventListener('click', async () => {
     }
 
     // Unlock form
-    btnStart.disabled = false;
     btnStop.disabled = true;
     studioSelect.disabled = false;
+    syncLocationButtons();
+    updateStartState();
 
     // UI
     recOverlay.classList.add('d-none');
     systemDot.classList.remove('recording');
-    systemStatusText.textContent = 'System Ready';
+    systemStatusText.textContent = currentBranch ? `System Ready (${currentBranch})` : 'Select Location';
 
     // Reset stat display (and diff cache, so the next session writes fresh values)
     badgeCache.dur = badgeCache.speaking = badgeCache.facing = null;
@@ -1039,6 +1145,7 @@ cameraSelect.addEventListener('change', async () => {
 micSelect.addEventListener('change', async () => {
     const deviceId = micSelect.value === 'default' ? null : micSelect.value;
     await VAD.switchDevice(deviceId);
+    updateStartState();
 });
 
 // VAD threshold slider
